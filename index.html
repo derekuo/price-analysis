@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>進階客製化定價分析工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', Arial, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .header-actions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .main-content {
+            display: flex;
+            min-height: 900px;
+        }
+        
+        .sidebar {
+            width: 480px;
+            background: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+            padding: 30px;
+            overflow-y: auto;
+            max-height: 900px;
+        }
+        
+        .analysis-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            max-height: 900px;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            padding: 4px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 10px 15px;
+            text-align: center;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #64748b;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #1e3a8a;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .input-section {
+            margin-bottom: 25px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .input-section h3 {
+            color: #1e3a8a;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #374151;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .waterfall-param {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .waterfall-param h4 {
+            color: #1f2937;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+        
+        .customer-group {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #e5e7eb;
+            position: relative;
+        }
+        
+        .customer-group h4 {
+            color: #1f2937;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+        
+        .remove-group {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+        
+        .btn-export {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        }
+        
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+        
+        .template-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .template-btn {
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            color: #64748b;
+            transition: all 0.3s ease;
+        }
+        
+        .template-btn:hover {
+            border-color: #3b82f6;
+            color: #1e3a8a;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #1e3a8a;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .waterfall-chart {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            height: 300px;
+            margin: 20px 0;
+            position: relative;
+            background: linear-gradient(to right, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .waterfall-step {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 3px;
+            position: relative;
+        }
+        
+        .waterfall-bar {
+            width: 100%;
+            max-width: 60px;
+            border-radius: 6px 6px 0 0;
+            color: white;
+            font-weight: 600;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 8px 4px;
+        }
+        
+        .waterfall-bar:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .bar-positive { 
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            border: 2px solid #047857;
+        }
+        .bar-negative { 
+            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+            border: 2px solid #b91c1c;
+        }
+        .bar-invoice { 
+            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+            border: 2px solid #1d4ed8;
+        }
+        .bar-final { 
+            background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%);
+            border: 2px solid #1e40af;
+        }
+        
+        .bar-percentage {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1a1a1a;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin: 2px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            text-shadow: none;
+        }
+        
+        .bar-amount {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1a1a1a;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 3px 6px;
+            border-radius: 4px;
+            margin: 2px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            text-shadow: none;
+            line-height: 1.2;
+        }
+        
+        .bar-label {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #374151;
+            text-align: center;
+            font-weight: 600;
+            line-height: 1.2;
+            max-width: 70px;
+        }
+        
+        .margin-band {
+            display: flex;
+            height: 70px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: 2px solid #e5e7eb;
+        }
+        
+        .margin-segment {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-right: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .margin-segment:hover {
+            filter: brightness(1.15);
+            transform: translateY(-2px);
+            z-index: 10;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .segment-excellent { background: linear-gradient(180deg, #059669 0%, #047857 100%); }
+        .segment-good { background: linear-gradient(180deg, #0891b2 0%, #0e7490 100%); }
+        .segment-average { background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%); }
+        .segment-poor { background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%); }
+        .segment-loss { background: linear-gradient(180deg, #7c2d12 0%, #571f0f 100%); }
+        
+        .analysis-results {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+            margin-bottom: 20px;
+        }
+        
+        .analysis-results h3 {
+            color: #1e3a8a;
+            margin-bottom: 15px;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-value {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #1e3a8a;
+        }
+        
+        .result-label {
+            font-size: 0.85em;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+        
+        .recommendations {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .recommendations h3 {
+            color: #92400e;
+            margin-bottom: 15px;
+        }
+        
+        .recommendation-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .simulation-container {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #059669;
+            margin-bottom: 20px;
+        }
+        
+        .simulation-container h3 {
+            color: #065f46;
+            margin-bottom: 15px;
+        }
+        
+        .simulation-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .simulation-result {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .comparison-table th {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #1e3a8a;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .comparison-table td {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            text-align: center;
+        }
+        
+        .positive-change { color: #059669; font-weight: 600; }
+        .negative-change { color: #dc2626; font-weight: 600; }
+        
+        .empty-state {
+            text-align: center;
+            color: #6b7280;
+            padding: 60px 20px;
+        }
+        
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #374151;
+        }
+        
+        .example-link {
+            color: #3b82f6;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .example-link:hover {
+            text-decoration: underline;
+        }
+        
+        .pdf-content {
+            background: white;
+            padding: 40px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .add-remove-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        
+        .group-counter {
+            background: #f0f9ff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 2px solid #3b82f6;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                max-height: none;
+            }
+            
+            .analysis-area {
+                max-height: none;
+            }
+            
+            .template-selector {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>進階客製化定價分析工具</h1>
+            <p>完全自定義的 Price Waterfall、Pocket Margin Band 分析與優化策略模擬</p>
+            <div class="header-actions">
+                <button class="btn btn-export" onclick="exportToPDF()">
+                    📄 匯出PDF報告
+                </button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="tabs">
+                    <button class="tab active" onclick="showTab('input', event)">📊 數據輸入</button>
+                    <button class="tab" onclick="showTab('templates', event)">📋 行業模板</button>
+                </div>
+                
+                <div id="input-tab" class="tab-content active">
+                    <div class="input-section">
+                        <h3>🏢 基本企業資訊</h3>
+                        <div class="form-group">
+                            <label for="companyName">公司名稱</label>
+                            <input type="text" id="companyName" placeholder="例: TechCorp" value="TechCorp">
+                        </div>
+                        <div class="form-group">
+                            <label for="industry">行業別</label>
+                            <select id="industry">
+                                <option value="software">軟體服務</option>
+                                <option value="manufacturing">製造業</option>
+                                <option value="consulting">諮詢服務</option>
+                                <option value="retail">零售業</option>
+                                <option value="finance">金融業</option>
+                                <option value="healthcare">醫療保健</option>
+                                <option value="education">教育培訓</option>
+                                <option value="logistics">物流運輸</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="standardPrice">標準定價 (USD)</label>
+                            <input type="number" id="standardPrice" placeholder="60000" value="60000">
+                        </div>
+                    </div>
+
+                    <div class="input-section">
+                        <h3>💰 Price Waterfall 參數設定</h3>
+                        <p style="margin-bottom: 15px; color: #6b7280; font-size: 14px;">只需填入您有的折扣項目，空白項目會自動跳過</p>
+                        
+                        <div id="waterfallParams">
+                            <div class="waterfall-param">
+                                <h4>業務員折扣</h4>
+                                <div class="form-group">
+                                    <label>折扣率 (%)</label>
+                                    <input type="number" id="salesDiscount" placeholder="15" value="15">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>數量折扣</h4>
+                                <div class="form-group">
+                                    <label>折扣率 (%)</label>
+                                    <input type="number" id="volumeDiscount" placeholder="8">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>長期合約折扣</h4>
+                                <div class="form-group">
+                                    <label>折扣率 (%)</label>
+                                    <input type="number" id="contractDiscount" placeholder="5" value="5">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>早付折扣</h4>
+                                <div class="form-group">
+                                    <label>折扣率 (%)</label>
+                                    <input type="number" id="earlyPayDiscount" placeholder="2">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>季末促銷折扣</h4>
+                                <div class="form-group">
+                                    <label>折扣率 (%)</label>
+                                    <input type="number" id="seasonalDiscount" placeholder="10">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>VIP客戶折扣</h4>
+                                <div class="form-group">
+                                    <label>折扣率 (%)</label>
+                                    <input type="number" id="vipDiscount" placeholder="5">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>渠道夥伴佣金</h4>
+                                <div class="form-group">
+                                    <label>佣金率 (%)</label>
+                                    <input type="number" id="channelCommission" placeholder="8" value="8">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>經銷商佣金</h4>
+                                <div class="form-group">
+                                    <label>佣金率 (%)</label>
+                                    <input type="number" id="dealerCommission" placeholder="5">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>實施服務成本</h4>
+                                <div class="form-group">
+                                    <label>成本 (USD)</label>
+                                    <input type="number" id="implementationCost" placeholder="6500" value="6500">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>技術支援成本</h4>
+                                <div class="form-group">
+                                    <label>成本 (USD)</label>
+                                    <input type="number" id="supportCost" placeholder="3500" value="3500">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>培訓成本</h4>
+                                <div class="form-group">
+                                    <label>成本 (USD)</label>
+                                    <input type="number" id="trainingCost" placeholder="2000">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>維護服務成本</h4>
+                                <div class="form-group">
+                                    <label>成本 (USD)</label>
+                                    <input type="number" id="maintenanceCost" placeholder="1500">
+                                </div>
+                            </div>
+
+                            <div class="waterfall-param">
+                                <h4>其他隱性成本</h4>
+                                <div class="form-group">
+                                    <label>成本 (USD)</label>
+                                    <input type="number" id="otherCosts" placeholder="1000">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-section">
+                        <h3>👥 客戶群分析設定</h3>
+                        <div class="add-remove-controls">
+                            <button class="btn btn-success btn-small" onclick="addCustomerGroup()">➕ 新增客戶群</button>
+                            <button class="btn btn-secondary btn-small" onclick="removeLastGroup()">➖ 移除最後群組</button>
+                            <div class="group-counter">
+                                目前群組數: <span id="groupCount">4</span>
+                            </div>
+                        </div>
+                        
+                        <div id="customerGroups">
+                            <div class="customer-group" data-group="A">
+                                <h4>A群 - 高價值客戶</h4>
+                                <div class="form-group">
+                                    <label>客戶數量</label>
+                                    <input type="number" id="groupA_count" placeholder="20" value="20">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均折扣率 (%)</label>
+                                    <input type="number" id="groupA_discount" placeholder="8" value="8">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均額外成本 (USD)</label>
+                                    <input type="number" id="groupA_cost" placeholder="2000" value="2000">
+                                </div>
+                            </div>
+
+                            <div class="customer-group" data-group="B">
+                                <h4>B群 - 優質客戶</h4>
+                                <div class="form-group">
+                                    <label>客戶數量</label>
+                                    <input type="number" id="groupB_count" placeholder="40" value="40">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均折扣率 (%)</label>
+                                    <input type="number" id="groupB_discount" placeholder="15" value="15">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均額外成本 (USD)</label>
+                                    <input type="number" id="groupB_cost" placeholder="5000" value="5000">
+                                </div>
+                            </div>
+
+                            <div class="customer-group" data-group="C">
+                                <h4>C群 - 一般客戶</h4>
+                                <div class="form-group">
+                                    <label>客戶數量</label>
+                                    <input type="number" id="groupC_count" placeholder="80" value="80">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均折扣率 (%)</label>
+                                    <input type="number" id="groupC_discount" placeholder="22" value="22">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均額外成本 (USD)</label>
+                                    <input type="number" id="groupC_cost" placeholder="8000" value="8000">
+                                </div>
+                            </div>
+
+                            <div class="customer-group" data-group="D">
+                                <h4>D群 - 問題客戶</h4>
+                                <div class="form-group">
+                                    <label>客戶數量</label>
+                                    <input type="number" id="groupD_count" placeholder="40" value="40">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均折扣率 (%)</label>
+                                    <input type="number" id="groupD_discount" placeholder="30" value="30">
+                                </div>
+                                <div class="form-group">
+                                    <label>平均額外成本 (USD)</label>
+                                    <input type="number" id="groupD_cost" placeholder="15000" value="15000">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-section">
+                        <h3>🔧 成本結構</h3>
+                        <div class="form-group">
+                            <label for="baseCost">基礎產品成本 (USD)</label>
+                            <input type="number" id="baseCost" placeholder="20000" value="20000">
+                        </div>
+                    </div>
+
+                    <button class="btn" onclick="generateAnalysis()" style="width: 100%;">🚀 生成分析報告</button>
+                </div>
+                
+                <div id="templates-tab" class="tab-content">
+                    <div class="input-section">
+                        <h3>🏭 行業模板選擇</h3>
+                        <p style="margin-bottom: 15px; color: #6b7280; font-size: 14px;">選擇符合您行業的預設模板，快速開始分析</p>
+                        
+                        <div class="template-selector">
+                            <button class="template-btn" onclick="loadIndustryTemplate('software'); showLoadingAndGenerate()">💻 軟體SaaS</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('manufacturing'); showLoadingAndGenerate()">🏭 製造業</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('consulting'); showLoadingAndGenerate()">🎓 諮詢服務</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('retail'); showLoadingAndGenerate()">🛍️ 零售業</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('finance'); showLoadingAndGenerate()">💰 金融業</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('healthcare'); showLoadingAndGenerate()">🏥 醫療保健</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('education'); showLoadingAndGenerate()">📚 教育培訓</button>
+                            <button class="template-btn" onclick="loadIndustryTemplate('logistics'); showLoadingAndGenerate()">🚛 物流運輸</button>
+                        </div>
+                        
+                        <div id="templateDescription" style="background: #f9fafb; padding: 15px; border-radius: 8px; margin-top: 15px; font-size: 14px; color: #374151;">
+                            點擊上方按鈕選擇行業模板，系統會自動填入該行業的典型定價結構和客戶分群數據。
+                        </div>
+                    </div>
+                    
+                    <div class="input-section">
+                        <h3>📊 企業規模模板</h3>
+                        <div class="template-selector">
+                            <button class="template-btn" onclick="loadScaleTemplate('startup')">🚀 新創企業</button>
+                            <button class="template-btn" onclick="loadScaleTemplate('sme')">🏢 中小企業</button>
+                            <button class="template-btn" onclick="loadScaleTemplate('enterprise')">🏗️ 大型企業</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-area">
+                <div id="emptyState" class="empty-state">
+                    <h3>準備開始分析！</h3>
+                    <p>請選擇行業模板或輸入您的企業數據，然後點擊「生成分析報告」按鈕</p>
+                    <p style="margin-top: 15px;">
+                        <a href="#" class="example-link" onclick="loadIndustryTemplate('software'); showTab('input'); setTimeout(generateAnalysis, 100);">快速體驗軟體業範例</a>
+                    </p>
+                </div>
+
+                <div id="resultsContainer" style="display: none;">
+                    <div class="chart-container">
+                        <div class="chart-title" id="waterfallTitle">Price Waterfall 分析</div>
+                        <div class="waterfall-chart" id="waterfallChart"></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Pocket Margin Band 分析</div>
+                        <div class="margin-band" id="marginBand"></div>
+                    </div>
+
+                    <div class="analysis-results">
+                        <h3>📈 關鍵指標分析</h3>
+                        <div class="results-grid" id="resultsGrid"></div>
+                        <div id="keyFindings"></div>
+                    </div>
+
+                    <div class="simulation-container">
+                        <h3>🎯 進階優化策略模擬中心</h3>
+                        <p style="margin-bottom: 25px; color: #065f46;">專業定價優化模擬器 - 調整各項參數，即時預測策略效果</p>
+                        
+                        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                            <h4 style="color: #065f46; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                                💼 折扣政策優化
+                            </h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                                <div class="sim-control-group">
+                                    <label class="sim-label">業務員折扣上限 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_salesDiscount" class="sim-input" placeholder="建議: 5-10%" onchange="runSimulation()">
+                                        <div class="sim-hint">當前過高，建議收緊</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">數量折扣調整 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_volumeDiscount" class="sim-input" placeholder="建議: 3-6%" onchange="runSimulation()">
+                                        <div class="sim-hint">大量採購優惠</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">長期合約折扣 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_contractDiscount" class="sim-input" placeholder="建議: 2-5%" onchange="runSimulation()">
+                                        <div class="sim-hint">鎖定客戶策略</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                            <h4 style="color: #065f46; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                                🤝 渠道合作優化
+                            </h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                                <div class="sim-control-group">
+                                    <label class="sim-label">渠道夥伴佣金 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_channelCommission" class="sim-input" placeholder="建議: 5-8%" onchange="runSimulation()">
+                                        <div class="sim-hint">主要銷售渠道</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">經銷商佣金 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_dealerCommission" class="sim-input" placeholder="建議: 3-6%" onchange="runSimulation()">
+                                        <div class="sim-hint">二級渠道佣金</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                            <h4 style="color: #065f46; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                                ⚙️ 服務成本優化
+                            </h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                                <div class="sim-control-group">
+                                    <label class="sim-label">實施服務成本 (USD)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_implementationCost" class="sim-input" placeholder="標準化降低成本" onchange="runSimulation()">
+                                        <div class="sim-hint">通過標準化流程</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">技術支援成本 (USD)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_supportCost" class="sim-input" placeholder="自助化服務" onchange="runSimulation()">
+                                        <div class="sim-hint">導入自助系統</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">培訓服務成本 (USD)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_trainingCost" class="sim-input" placeholder="線上化培訓" onchange="runSimulation()">
+                                        <div class="sim-hint">數位化培訓</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">維護服務成本 (USD)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_maintenanceCost" class="sim-input" placeholder="預防性維護" onchange="runSimulation()">
+                                        <div class="sim-hint">預測性維護</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 25px;">
+                            <h4 style="color: #065f46; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                                📈 戰略定價調整
+                            </h4>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                                <div class="sim-control-group">
+                                    <label class="sim-label">整體定價調漲 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_priceIncrease" class="sim-input" placeholder="建議: 3-8%" onchange="runSimulation()">
+                                        <div class="sim-hint">市場接受度評估</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">低價值客戶淘汰 (%)</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_customerCulling" class="sim-input" placeholder="建議: 20-40%" onchange="runSimulation()">
+                                        <div class="sim-hint">聚焦高價值客戶</div>
+                                    </div>
+                                </div>
+                                <div class="sim-control-group">
+                                    <label class="sim-label">新客戶獲取目標</label>
+                                    <div class="sim-input-wrapper">
+                                        <input type="number" id="sim_newCustomers" class="sim-input" placeholder="優質客戶數量" onchange="runSimulation()">
+                                        <div class="sim-hint">高利潤率客戶</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); padding: 20px; border-radius: 12px; border-left: 5px solid #059669; margin-bottom: 25px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                                    <button class="btn btn-success" onclick="runSimulation()" style="padding: 14px 28px; font-size: 15px;">
+                                        ▶️ 執行綜合模擬分析
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="resetSimulation()" style="padding: 14px 28px;">
+                                        🔄 重置所有參數
+                                    </button>
+                                    <button class="btn" onclick="applyOptimalSettings()" style="padding: 14px 28px;">
+                                        ⚡ 套用AI推薦設定
+                                    </button>
+                                </div>
+                                <div style="text-align: right; color: #065f46; font-size: 13px;">
+                                    <div style="font-weight: 600;">模擬引擎狀態</div>
+                                    <div id="simulationStatus">準備就緒</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="simulationResults"></div>
+                    </div>
+
+                    <div class="recommendations">
+                        <h3>💡 個性化優化建議</h3>
+                        <div id="recommendationsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdfContent" class="pdf-content" style="display: none;">
+        <!-- PDF內容將在這裡生成 -->
+    </div>
+
+    <script>
+        let currentData = null;
+        let currentWaterfall = null;
+        let currentMarginBand = null;
+        let groupCounter = 4;
+
+        const industryTemplates = {
+            software: {
+                name: 'CloudTech SaaS',
+                description: '典型的軟體即服務(SaaS)企業，以訂閱模式為主，重點在客戶成功和產品開發',
+                standardPrice: 60000,
+                salesDiscount: 12,
+                contractDiscount: 5,
+                channelCommission: 8,
+                implementationCost: 6500,
+                supportCost: 3500,
+                volumeDiscount: 3,
+                vipDiscount: 2,
+                baseCost: 18000,
+                groups: {
+                    A: { count: 25, discount: 8, extraCost: 2000 },
+                    B: { count: 45, discount: 12, extraCost: 4000 },
+                    C: { count: 75, discount: 18, extraCost: 7000 },
+                    D: { count: 35, discount: 28, extraCost: 15000 }
+                }
+            },
+            manufacturing: {
+                name: 'IndusMach Manufacturing',
+                description: '工業設備製造商，著重長期合約和維護服務，客戶關係穩定但需要大量技術支援',
+                standardPrice: 120000,
+                salesDiscount: 18,
+                contractDiscount: 8,
+                channelCommission: 12,
+                volumeDiscount: 10,
+                seasonalDiscount: 5,
+                implementationCost: 15000,
+                supportCost: 8000,
+                maintenanceCost: 5000,
+                baseCost: 45000,
+                groups: {
+                    A: { count: 15, discount: 10, extraCost: 5000 },
+                    B: { count: 30, discount: 15, extraCost: 8000 },
+                    C: { count: 60, discount: 22, extraCost: 12000 },
+                    D: { count: 25, discount: 35, extraCost: 20000 }
+                }
+            },
+            consulting: {
+                name: 'StrategicAdvisors Consulting',
+                description: '管理諮詢公司，以專案制收費，高度客製化服務，人力成本占比高',
+                standardPrice: 80000,
+                salesDiscount: 20,
+                contractDiscount: 10,
+                channelCommission: 5,
+                vipDiscount: 8,
+                implementationCost: 12000,
+                supportCost: 6000,
+                trainingCost: 4000,
+                baseCost: 35000,
+                groups: {
+                    A: { count: 12, discount: 15, extraCost: 8000 },
+                    B: { count: 25, discount: 20, extraCost: 12000 },
+                    C: { count: 40, discount: 25, extraCost: 18000 },
+                    D: { count: 23, discount: 35, extraCost: 25000 }
+                }
+            },
+            retail: {
+                name: 'RetailMax Solutions',
+                description: '零售管理系統供應商，客戶分散度高，價格競爭激烈，依賴渠道銷售',
+                standardPrice: 35000,
+                salesDiscount: 25,
+                contractDiscount: 6,
+                channelCommission: 15,
+                volumeDiscount: 8,
+                seasonalDiscount: 12,
+                implementationCost: 4000,
+                supportCost: 2500,
+                otherCosts: 1500,
+                baseCost: 12000,
+                groups: {
+                    A: { count: 30, discount: 12, extraCost: 1500 },
+                    B: { count: 60, discount: 18, extraCost: 2500 },
+                    C: { count: 120, discount: 28, extraCost: 4000 },
+                    D: { count: 90, discount: 40, extraCost: 8000 }
+                }
+            },
+            finance: {
+                name: 'FinanceCore Systems',
+                description: '金融科技解決方案，監管要求高，安全性成本大，客戶粘性強但獲客成本高',
+                standardPrice: 150000,
+                salesDiscount: 15,
+                contractDiscount: 12,
+                channelCommission: 6,
+                vipDiscount: 5,
+                implementationCost: 25000,
+                supportCost: 15000,
+                trainingCost: 8000,
+                otherCosts: 8000,
+                baseCost: 55000,
+                groups: {
+                    A: { count: 8, discount: 8, extraCost: 10000 },
+                    B: { count: 20, discount: 12, extraCost: 15000 },
+                    C: { count: 35, discount: 18, extraCost: 22000 },
+                    D: { count: 17, discount: 30, extraCost: 35000 }
+                }
+            },
+            healthcare: {
+                name: 'MediCare Solutions',
+                description: '醫療資訊系統，合規成本高，客戶決策週期長，但忠誠度很高',
+                standardPrice: 200000,
+                salesDiscount: 12,
+                contractDiscount: 15,
+                channelCommission: 8,
+                vipDiscount: 3,
+                implementationCost: 35000,
+                supportCost: 20000,
+                trainingCost: 12000,
+                otherCosts: 12000,
+                baseCost: 70000,
+                groups: {
+                    A: { count: 5, discount: 5, extraCost: 15000 },
+                    B: { count: 15, discount: 10, extraCost: 20000 },
+                    C: { count: 25, discount: 15, extraCost: 30000 },
+                    D: { count: 10, discount: 25, extraCost: 45000 }
+                }
+            },
+            education: {
+                name: 'EduTech Learning',
+                description: '教育科技平台，季節性需求強，價格敏感度高，需要大量內容和支援投入',
+                standardPrice: 45000,
+                salesDiscount: 22,
+                contractDiscount: 8,
+                channelCommission: 10,
+                volumeDiscount: 6,
+                seasonalDiscount: 15,
+                implementationCost: 8000,
+                supportCost: 5000,
+                trainingCost: 3000,
+                otherCosts: 3000,
+                baseCost: 18000,
+                groups: {
+                    A: { count: 20, discount: 15, extraCost: 3000 },
+                    B: { count: 50, discount: 22, extraCost: 5000 },
+                    C: { count: 100, discount: 30, extraCost: 8000 },
+                    D: { count: 80, discount: 40, extraCost: 15000 }
+                }
+            },
+            logistics: {
+                name: 'LogiFlow Systems',
+                description: '物流管理系統，營運複雜度高，需要即時監控和支援，客戶對穩定性要求極高',
+                standardPrice: 85000,
+                salesDiscount: 16,
+                contractDiscount: 10,
+                channelCommission: 12,
+                volumeDiscount: 5,
+                vipDiscount: 4,
+                implementationCost: 18000,
+                supportCost: 12000,
+                maintenanceCost: 8000,
+                otherCosts: 5000,
+                baseCost: 32000,
+                groups: {
+                    A: { count: 10, discount: 8, extraCost: 6000 },
+                    B: { count: 25, discount: 15, extraCost: 10000 },
+                    C: { count: 45, discount: 22, extraCost: 15000 },
+                    D: { count: 20, discount: 32, extraCost: 25000 }
+                }
+            }
+        };
+
+        // 規模模板數據
+        const scaleTemplates = {
+            startup: {
+                multiplier: 0.6,
+                customerBase: 0.5,
+                description: '新創企業規模，客戶基數小，價格競爭力需求高'
+            },
+            sme: {
+                multiplier: 1.0,
+                customerBase: 1.0,
+                description: '中小企業規模，平衡的成長階段'
+            },
+            enterprise: {
+                multiplier: 1.8,
+                customerBase: 2.5,
+                description: '大型企業規模，客戶基數大，服務複雜度高'
+            }
+        };
+
+        function formatCurrency(amount) {
+            return '$' + amount.toLocaleString();
+        }
+
+        function formatPercentage(value) {
+            return value.toFixed(1) + '%';
+        }
+
+        function showTab(tabName, event = null) {
+            // 隱藏所有tab內容
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 移除所有tab的active狀態
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 顯示選中的tab內容
+            const targetTab = document.getElementById(tabName + '-tab');
+            if (targetTab) {
+                targetTab.classList.add('active');
+            }
+            
+            // 設置對應tab按鈕為active
+            if (event && event.target) {
+                event.target.classList.add('active');
+            } else {
+                // 如果沒有event，手動找到對應的tab按鈕
+                const tabs = document.querySelectorAll('.tab');
+                tabs.forEach((tab, index) => {
+                    if ((tabName === 'input' && index === 0) || (tabName === 'templates' && index === 1)) {
+                        tab.classList.add('active');
+                    }
+                });
+            }
+        }
+
+        function addCustomerGroup() {
+            const groupLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+            if (groupCounter >= groupLetters.length) return;
+
+            const groupLetter = groupLetters[groupCounter];
+            const container = document.getElementById('customerGroups');
+            
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'customer-group';
+            groupDiv.setAttribute('data-group', groupLetter);
+            groupDiv.innerHTML = `
+                <button class="remove-group" onclick="removeGroup('${groupLetter}')">✕</button>
+                <h4>${groupLetter}群 - 客戶群組 ${groupCounter + 1}</h4>
+                <div class="form-group">
+                    <label>客戶數量</label>
+                    <input type="number" id="group${groupLetter}_count" placeholder="20" value="20">
+                </div>
+                <div class="form-group">
+                    <label>平均折扣率 (%)</label>
+                    <input type="number" id="group${groupLetter}_discount" placeholder="15" value="15">
+                </div>
+                <div class="form-group">
+                    <label>平均額外成本 (USD)</label>
+                    <input type="number" id="group${groupLetter}_cost" placeholder="5000" value="5000">
+                </div>
+            `;
+            
+            container.appendChild(groupDiv);
+            groupCounter++;
+            updateGroupCounter();
+        }
+
+        function removeLastGroup() {
+            if (groupCounter <= 2) return; // 至少保留2個群組
+            
+            const groupLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+            const lastGroupLetter = groupLetters[groupCounter - 1];
+            const groupDiv = document.querySelector(`[data-group="${lastGroupLetter}"]`);
+            
+            if (groupDiv) {
+                groupDiv.remove();
+                groupCounter--;
+                updateGroupCounter();
+            }
+        }
+
+        function removeGroup(groupLetter) {
+            if (groupCounter <= 2) return; // 至少保留2個群組
+            
+            const groupDiv = document.querySelector(`[data-group="${groupLetter}"]`);
+            if (groupDiv) {
+                groupDiv.remove();
+                groupCounter--;
+                updateGroupCounter();
+            }
+        }
+
+        function updateGroupCounter() {
+            document.getElementById('groupCount').textContent = groupCounter;
+        }
+
+        function showLoadingAndGenerate() {
+            // 自動切換到輸入標籤
+            showTab('input');
+            // 延遲一點時間讓模板載入完成，然後生成分析
+            setTimeout(() => {
+                generateAnalysis();
+            }, 200);
+        }
+
+        function loadIndustryTemplate(industry) {
+            const template = industryTemplates[industry];
+            if (!template) {
+                console.error(`Template for industry ${industry} not found`);
+                return;
+            }
+            
+            // 更新描述
+            document.getElementById('templateDescription').innerHTML = `
+                <h4 style="color: #1e3a8a; margin-bottom: 8px;">${template.name}</h4>
+                <p>${template.description}</p>
+                <div style="margin-top: 10px; padding: 10px; background: #f0f9ff; border-radius: 6px; border-left: 3px solid #3b82f6;">
+                    <strong>已載入：</strong> ${industry} 行業的典型定價結構和客戶分群數據
+                </div>
+            `;
+            
+            // 填入基本企業資訊
+            document.getElementById('companyName').value = template.name;
+            document.getElementById('industry').value = industry;
+            document.getElementById('standardPrice').value = template.standardPrice;
+            document.getElementById('baseCost').value = template.baseCost;
+            
+            // 清空所有waterfall參數輸入欄位
+            const waterfallInputs = document.querySelectorAll('#waterfallParams input');
+            waterfallInputs.forEach(input => {
+                input.value = '';
+            });
+            
+            // 填入模板中定義的waterfall參數
+            const waterfallParams = [
+                'salesDiscount', 'volumeDiscount', 'contractDiscount', 'earlyPayDiscount',
+                'seasonalDiscount', 'vipDiscount', 'channelCommission', 'dealerCommission',
+                'implementationCost', 'supportCost', 'trainingCost', 'maintenanceCost', 'otherCosts'
+            ];
+            
+            waterfallParams.forEach(param => {
+                if (template[param] !== undefined) {
+                    const inputElement = document.getElementById(param);
+                    if (inputElement) {
+                        inputElement.value = template[param];
+                    }
+                }
+            });
+            
+            // 確保有足夠的客戶群來匹配模板
+            const templateGroupKeys = Object.keys(template.groups);
+            while (groupCounter < templateGroupKeys.length) {
+                addCustomerGroup();
+            }
+            
+            // 填入客戶群數據
+            templateGroupKeys.forEach(groupLetter => {
+                const groupData = template.groups[groupLetter];
+                const countInput = document.getElementById(`group${groupLetter}_count`);
+                const discountInput = document.getElementById(`group${groupLetter}_discount`);
+                const costInput = document.getElementById(`group${groupLetter}_cost`);
+                
+                if (countInput && groupData.count !== undefined) {
+                    countInput.value = groupData.count;
+                }
+                if (discountInput && groupData.discount !== undefined) {
+                    discountInput.value = groupData.discount;
+                }
+                if (costInput && groupData.extraCost !== undefined) {
+                    costInput.value = groupData.extraCost;
+                }
+            });
+            
+            console.log(`Successfully loaded ${industry} template with ${templateGroupKeys.length} customer groups`);
+        }
+
+        function generateAnalysis() {
+            currentData = getInputData();
+            currentWaterfall = calculateWaterfall(currentData);
+            currentMarginBand = calculateMarginBand(currentData);
+            
+            displayResults(currentData, currentWaterfall, currentMarginBand);
+            
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('resultsContainer').style.display = 'block';
+            
+            initializeSimulation();
+        }
+
+        function getInputData() {
+            const data = {
+                companyName: document.getElementById('companyName').value,
+                industry: document.getElementById('industry').value,
+                standardPrice: parseFloat(document.getElementById('standardPrice').value),
+                baseCost: parseFloat(document.getElementById('baseCost').value),
+                groups: {}
+            };
+            
+            // 獲取所有客戶群數據
+            const groupElements = document.querySelectorAll('.customer-group');
+            groupElements.forEach(groupEl => {
+                const groupLetter = groupEl.getAttribute('data-group');
+                const count = parseInt(document.getElementById(`group${groupLetter}_count`).value) || 0;
+                const discount = parseFloat(document.getElementById(`group${groupLetter}_discount`).value) || 0;
+                const extraCost = parseFloat(document.getElementById(`group${groupLetter}_cost`).value) || 0;
+                
+                if (count > 0) {
+                    data.groups[groupLetter] = {
+                        count: count,
+                        discount: discount,
+                        extraCost: extraCost
+                    };
+                }
+            });
+            
+            return data;
+        }
+
+        function calculateWaterfall(data) {
+            const steps = [];
+            let currentAmount = data.standardPrice;
+            
+            // 標準定價 - 100%
+            steps.push({
+                name: '標準定價',
+                amount: currentAmount,
+                cumulative: currentAmount,
+                percentage: 100,
+                type: 'positive'
+            });
+            
+            // 定義所有可能的折扣項目
+            const discountItems = [
+                { id: 'salesDiscount', name: '業務折扣', isPercentage: true },
+                { id: 'volumeDiscount', name: '數量折扣', isPercentage: true },
+                { id: 'contractDiscount', name: '長期合約折扣', isPercentage: true },
+                { id: 'earlyPayDiscount', name: '早付折扣', isPercentage: true },
+                { id: 'seasonalDiscount', name: '季末促銷', isPercentage: true },
+                { id: 'vipDiscount', name: 'VIP折扣', isPercentage: true }
+            ];
+            
+            // 處理所有折扣項目
+            discountItems.forEach(item => {
+                const value = parseFloat(document.getElementById(item.id).value);
+                if (value && value > 0) {
+                    const discountAmount = currentAmount * (value / 100);
+                    currentAmount -= discountAmount;
+                    steps.push({
+                        name: item.name,
+                        amount: -discountAmount,
+                        cumulative: currentAmount,
+                        percentage: (currentAmount / data.standardPrice) * 100,
+                        type: 'negative'
+                    });
+                }
+            });
+            
+            // 發票價格
+            steps.push({
+                name: '發票價格',
+                amount: currentAmount,
+                cumulative: currentAmount,
+                percentage: (currentAmount / data.standardPrice) * 100,
+                type: 'invoice'
+            });
+            
+            // 處理佣金項目
+            const commissionItems = [
+                { id: 'channelCommission', name: '渠道佣金' },
+                { id: 'dealerCommission', name: '經銷商佣金' }
+            ];
+            
+            const invoicePrice = currentAmount;
+            commissionItems.forEach(item => {
+                const value = parseFloat(document.getElementById(item.id).value);
+                if (value && value > 0) {
+                    const commissionAmount = invoicePrice * (value / 100);
+                    currentAmount -= commissionAmount;
+                    steps.push({
+                        name: item.name,
+                        amount: -commissionAmount,
+                        cumulative: currentAmount,
+                        percentage: (currentAmount / data.standardPrice) * 100,
+                        type: 'negative'
+                    });
+                }
+            });
+            
+            // 處理成本項目
+            const costItems = [
+                { id: 'implementationCost', name: '實施成本' },
+                { id: 'supportCost', name: '技術支援' },
+                { id: 'trainingCost', name: '培訓成本' },
+                { id: 'maintenanceCost', name: '維護成本' },
+                { id: 'otherCosts', name: '其他成本' }
+            ];
+            
+            costItems.forEach(item => {
+                const value = parseFloat(document.getElementById(item.id).value);
+                if (value && value > 0) {
+                    currentAmount -= value;
+                    steps.push({
+                        name: item.name,
+                        amount: -value,
+                        cumulative: currentAmount,
+                        percentage: (currentAmount / data.standardPrice) * 100,
+                        type: 'negative'
+                    });
+                }
+            });
+            
+            // Pocket Price
+            steps.push({
+                name: 'Pocket Price',
+                amount: currentAmount,
+                cumulative: currentAmount,
+                percentage: (currentAmount / data.standardPrice) * 100,
+                type: 'final'
+            });
+            
+            return {
+                steps,
+                pocketPrice: currentAmount,
+                totalErosion: ((data.standardPrice - currentAmount) / data.standardPrice) * 100
+            };
+        }
+
+        function calculateMarginBand(data) {
+            const groups = [];
+            const groupNames = Object.keys(data.groups);
+            
+            groupNames.forEach(groupName => {
+                const group = data.groups[groupName];
+                if (group.count > 0) {
+                    const discountedPrice = data.standardPrice * (1 - group.discount / 100);
+                    
+                    // 計算平均佣金成本
+                    let avgCommission = 0;
+                    const channelCommission = parseFloat(document.getElementById('channelCommission').value) || 0;
+                    const dealerCommission = parseFloat(document.getElementById('dealerCommission').value) || 0;
+                    if (channelCommission > 0) avgCommission += discountedPrice * (channelCommission / 100);
+                    if (dealerCommission > 0) avgCommission += discountedPrice * (dealerCommission / 100);
+                    
+                    // 計算平均服務成本
+                    let avgServiceCost = 0;
+                    const serviceCosts = ['implementationCost', 'supportCost', 'trainingCost', 'maintenanceCost', 'otherCosts'];
+                    serviceCosts.forEach(costId => {
+                        const value = parseFloat(document.getElementById(costId).value) || 0;
+                        avgServiceCost += value;
+                    });
+                    avgServiceCost = avgServiceCost / 3; // 平均分攤
+                    
+                    const pocketPrice = discountedPrice - avgCommission - avgServiceCost;
+                    const totalCost = data.baseCost + group.extraCost;
+                    const margin = ((pocketPrice - totalCost) / pocketPrice) * 100;
+                    const profit = (pocketPrice - totalCost) * group.count;
+                    
+                    groups.push({
+                        name: `${groupName}群`,
+                        count: group.count,
+                        pocketPrice,
+                        totalCost,
+                        margin,
+                        profit,
+                        revenue: discountedPrice * group.count,
+                        discountedPrice
+                    });
+                }
+            });
+            
+            return groups;
+        }
+
+        function displayResults(data, waterfall, marginBand) {
+            document.getElementById('waterfallTitle').textContent = `${data.companyName} - Price Waterfall 分析`;
+            
+            displayWaterfallChart(waterfall);
+            displayMarginBandChart(marginBand);
+            displayKeyMetrics(data, waterfall, marginBand);
+            displayKeyFindings(waterfall, marginBand);
+            displayRecommendations(data, waterfall, marginBand);
+        }
+
+        function displayWaterfallChart(waterfall) {
+            const container = document.getElementById('waterfallChart');
+            container.innerHTML = '';
+            
+            const maxAmount = Math.max(...waterfall.steps.map(s => Math.abs(s.cumulative)));
+            
+            waterfall.steps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'waterfall-step';
+                
+                let height, barContent;
+                let barClass = 'waterfall-bar ';
+                
+                if (step.type === 'positive' || step.type === 'invoice' || step.type === 'final') {
+                    // 正值項目：顯示累計金額和百分比
+                    height = Math.max((Math.abs(step.cumulative) / maxAmount) * 220, 30);
+                    if (step.type === 'final') barClass += 'bar-final';
+                    else if (step.type === 'invoice') barClass += 'bar-invoice';
+                    else barClass += 'bar-positive';
+                    
+                    barContent = `
+                        <div class="bar-amount">${formatCurrency(Math.abs(step.cumulative))}</div>
+                        <div class="bar-percentage">${formatPercentage(step.percentage)}</div>
+                    `;
+                } else {
+                    // 負值項目：顯示折扣金額和負百分比
+                    height = Math.max((Math.abs(step.amount) / maxAmount) * 220, 25);
+                    barClass += 'bar-negative';
+                    
+                    const negativePercentage = (step.amount / waterfall.steps[0].amount) * 100;
+                    barContent = `
+                        <div class="bar-amount">${formatCurrency(Math.abs(step.amount))}</div>
+                        <div class="bar-percentage">${formatPercentage(negativePercentage)}</div>
+                    `;
+                }
+                
+                stepDiv.innerHTML = `
+                    <div class="${barClass}" style="height: ${height}px;">
+                        ${barContent}
+                    </div>
+                    <div class="bar-label">${step.name}</div>
+                `;
+                
+                container.appendChild(stepDiv);
+            });
+        }
+
+        function displayMarginBandChart(marginBand) {
+            const container = document.getElementById('marginBand');
+            container.innerHTML = '';
+            
+            const totalCustomers = marginBand.reduce((sum, group) => sum + group.count, 0);
+            
+            marginBand.forEach(group => {
+                const segment = document.createElement('div');
+                segment.className = 'margin-segment';
+                
+                const percentage = (group.count / totalCustomers) * 100;
+                segment.style.width = percentage + '%';
+                
+                if (group.margin >= 40) segment.classList.add('segment-excellent');
+                else if (group.margin >= 20) segment.classList.add('segment-good');
+                else if (group.margin >= 0) segment.classList.add('segment-average');
+                else if (group.margin >= -20) segment.classList.add('segment-poor');
+                else segment.classList.add('segment-loss');
+                
+                segment.innerHTML = `
+                    <div>${group.name}</div>
+                    <div>${group.count}客戶</div>
+                    <div>${formatPercentage(group.margin)}</div>
+                `;
+                
+                container.appendChild(segment);
+            });
+        }
+
+        function displayKeyMetrics(data, waterfall, marginBand) {
+            const container = document.getElementById('resultsGrid');
+            container.innerHTML = '';
+            
+            const totalRevenue = marginBand.reduce((sum, group) => sum + group.revenue, 0);
+            const totalProfit = marginBand.reduce((sum, group) => sum + group.profit, 0);
+            const totalCustomers = marginBand.reduce((sum, group) => sum + group.count, 0);
+            const overallMargin = (totalProfit / totalRevenue) * 100;
+            
+            const metrics = [
+                { label: '價格侵蝕率', value: formatPercentage(waterfall.totalErosion) },
+                { label: 'Pocket Price', value: formatCurrency(waterfall.pocketPrice) },
+                { label: '總客戶數', value: totalCustomers.toLocaleString() },
+                { label: '總營收', value: formatCurrency(totalRevenue) },
+                { label: '總利潤', value: formatCurrency(totalProfit) },
+                { label: '整體利潤率', value: formatPercentage(overallMargin) }
+            ];
+            
+            metrics.forEach(metric => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <div class="result-value">${metric.value}</div>
+                    <div class="result-label">${metric.label}</div>
+                `;
+                container.appendChild(item);
+            });
+            
+            // 新增客戶群詳細分析
+            const groupAnalysisContainer = document.createElement('div');
+            groupAnalysisContainer.innerHTML = `
+                <h4 style="color: #1e3a8a; margin: 25px 0 15px 0;">👥 客戶群詳細分析</h4>
+                <div style="background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead>
+                            <tr style="background: #f8fafc;">
+                                <th style="padding: 12px; text-align: left; border: 1px solid #e5e7eb;">客戶群</th>
+                                <th style="padding: 12px; text-align: center; border: 1px solid #e5e7eb;">客戶數</th>
+                                <th style="padding: 12px; text-align: center; border: 1px solid #e5e7eb;">客戶佔比</th>
+                                <th style="padding: 12px; text-align: right; border: 1px solid #e5e7eb;">營收貢獻</th>
+                                <th style="padding: 12px; text-align: center; border: 1px solid #e5e7eb;">營收佔比</th>
+                                <th style="padding: 12px; text-align: right; border: 1px solid #e5e7eb;">利潤貢獻</th>
+                                <th style="padding: 12px; text-align: center; border: 1px solid #e5e7eb;">利潤佔比</th>
+                                <th style="padding: 12px; text-align: center; border: 1px solid #e5e7eb;">利潤率</th>
+                                <th style="padding: 12px; text-align: right; border: 1px solid #e5e7eb;">人均利潤</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${marginBand.map(group => {
+                                const customerPercent = (group.count / totalCustomers) * 100;
+                                const revenuePercent = (group.revenue / totalRevenue) * 100;
+                                const profitPercent = totalProfit > 0 ? (group.profit / totalProfit) * 100 : 0;
+                                const profitPerCustomer = group.profit / group.count;
+                                
+                                const profitColor = group.profit >= 0 ? '#059669' : '#dc2626';
+                                const marginColor = group.margin >= 30 ? '#059669' : (group.margin >= 10 ? '#ea580c' : '#dc2626');
+                                
+                                return `
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; font-weight: 600;">${group.name}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: center;">${group.count}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: center;">${formatPercentage(customerPercent)}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: right;">${formatCurrency(group.revenue)}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: center;">${formatPercentage(revenuePercent)}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: right; color: ${profitColor}; font-weight: 600;">${formatCurrency(group.profit)}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: center; color: ${profitColor};">${formatPercentage(profitPercent)}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: center; color: ${marginColor}; font-weight: 600;">${formatPercentage(group.margin)}</td>
+                                        <td style="padding: 10px; border: 1px solid #f1f5f9; text-align: right; color: ${profitColor};">${formatCurrency(profitPerCustomer)}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                    
+                    <div style="margin-top: 20px; padding: 15px; background: #f0f9ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
+                        <h5 style="color: #1e3a8a; margin-bottom: 10px;">📊 客戶群績效洞察</h5>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; font-size: 14px;">
+                            <div>
+                                <strong>最有價值客戶群:</strong> ${marginBand.reduce((best, group) => group.margin > best.margin ? group : best, marginBand[0]).name}<br>
+                                利潤率: <span style="color: #059669; font-weight: 600;">${formatPercentage(marginBand.reduce((best, group) => group.margin > best.margin ? group : best, marginBand[0]).margin)}</span>
+                            </div>
+                            <div>
+                                <strong>最大營收貢獻:</strong> ${marginBand.reduce((best, group) => group.revenue > best.revenue ? group : best, marginBand[0]).name}<br>
+                                營收: <span style="color: #3b82f6; font-weight: 600;">${formatCurrency(marginBand.reduce((best, group) => group.revenue > best.revenue ? group : best, marginBand[0]).revenue)}</span>
+                            </div>
+                            ${marginBand.filter(g => g.margin < 0).length > 0 ? `
+                            <div>
+                                <strong>問題客戶群:</strong> ${marginBand.filter(g => g.margin < 0).length}個群組<br>
+                                年虧損: <span style="color: #dc2626; font-weight: 600;">${formatCurrency(Math.abs(marginBand.filter(g => g.margin < 0).reduce((sum, g) => sum + g.profit, 0)))}</span>
+                            </div>
+                            ` : ''}
+                            <div>
+                                <strong>客戶集中度:</strong> 前兩群客戶佔比<br>
+                                客戶: <span style="font-weight: 600;">${formatPercentage((marginBand.slice(0, 2).reduce((sum, g) => sum + g.count, 0) / totalCustomers) * 100)}</span> | 
+                                利潤: <span style="font-weight: 600;">${formatPercentage((marginBand.slice(0, 2).reduce((sum, g) => sum + g.profit, 0) / totalProfit) * 100)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.parentNode.appendChild(groupAnalysisContainer);
+        }
+
+        function displayKeyFindings(waterfall, marginBand) {
+            const container = document.getElementById('keyFindings');
+            
+            const totalProfit = marginBand.reduce((sum, group) => sum + group.profit, 0);
+            const profitableGroups = marginBand.filter(g => g.margin > 0);
+            const unprofitableGroups = marginBand.filter(g => g.margin <= 0);
+            
+            const profitableProfit = profitableGroups.reduce((sum, group) => sum + group.profit, 0);
+            const profitableCustomers = profitableGroups.reduce((sum, group) => sum + group.count, 0);
+            const totalCustomers = marginBand.reduce((sum, group) => sum + group.count, 0);
+            
+            container.innerHTML = `
+                <h4 style="color: #1e3a8a; margin-bottom: 10px;">🔍 關鍵發現</h4>
+                <ul style="margin-left: 20px; color: #374151;">
+                    <li><strong>價格侵蝕嚴重</strong>: 從標準價格流失 ${formatPercentage(waterfall.totalErosion)}</li>
+                    <li><strong>獲利客戶集中</strong>: ${profitableCustomers}個客戶(${formatPercentage((profitableCustomers/totalCustomers)*100)})貢獻 ${formatPercentage((profitableProfit/totalProfit)*100)} 利潤</li>
+                    ${unprofitableGroups.length > 0 ? 
+                        `<li><strong>虧損客戶拖累</strong>: ${unprofitableGroups.reduce((sum, g) => sum + g.count, 0)}個客戶年虧損 ${formatCurrency(Math.abs(unprofitableGroups.reduce((sum, g) => sum + g.profit, 0)))}</li>` 
+                        : ''
+                    }
+                    <li><strong>每客戶平均利潤</strong>: ${formatCurrency(totalProfit / totalCustomers)}</li>
+                </ul>
+            `;
+        }
+
+        function displayRecommendations(data, waterfall, marginBand) {
+            const container = document.getElementById('recommendationsList');
+            container.innerHTML = '';
+            
+            const recommendations = [];
+            const totalCustomers = marginBand.reduce((sum, group) => sum + group.count, 0);
+            const totalProfit = marginBand.reduce((sum, group) => sum + group.profit, 0);
+            const unprofitableGroups = marginBand.filter(g => g.margin <= 0);
+            const excellentGroups = marginBand.filter(g => g.margin >= 40);
+            
+            // 1. Price Waterfall 優化建議
+            if (waterfall.totalErosion > 30) {
+                recommendations.push({
+                    title: '🎯 緊急控制價格侵蝕',
+                    priority: 'high',
+                    content: `您的價格侵蝕率高達 ${formatPercentage(waterfall.totalErosion)}，需要立即行動：<br><br>
+                    <strong>短期行動（30天內）：</strong><br>
+                    • 限制業務員折扣權限至8%以內，超出需主管核准<br>
+                    • 重新評估所有現有折扣政策的必要性<br>
+                    • 建立折扣申請流程和核准機制<br><br>
+                    
+                    <strong>中期策略（3個月內）：</strong><br>
+                    • 重新談判渠道夥伴佣金結構，目標降低20%<br>
+                    • 將隱性服務成本透明化，向客戶收取實施和支援費用<br>
+                    • 建立價值包裝策略，讓客戶為額外服務付費<br><br>
+                    
+                    <strong>預期效果：</strong> 價格侵蝕率可降至25%以下，年度利潤提升 ${formatCurrency(waterfall.pocketPrice * totalCustomers * 0.15)}`
+                });
+            }
+            
+            // 2. 客戶組合優化建議
+            if (unprofitableGroups.length > 0) {
+                const lossAmount = Math.abs(unprofitableGroups.reduce((sum, g) => sum + g.profit, 0));
+                const lossCustomers = unprofitableGroups.reduce((sum, g) => sum + g.count, 0);
+                
+                recommendations.push({
+                    title: '💰 客戶組合重構策略',
+                    priority: 'high',
+                    content: `發現 ${unprofitableGroups.length} 個虧損客戶群，共 ${lossCustomers} 個客戶，年虧損 ${formatCurrency(lossAmount)}：<br><br>
+                    
+                    <strong>立即處理方案：</strong><br>
+                    • 對虧損客戶進行緊急重新定價，平均漲價35-50%<br>
+                    • 取消所有免費增值服務，改為付費模式<br>
+                    • 設定3個月期限，不接受新價格的客戶終止合作<br><br>
+                    
+                    <strong>服務標準化策略：</strong><br>
+                    • 建立三級服務包：基礎版、標準版、高端版<br>
+                    • 停止客製化開發，改用配置化方案<br>
+                    • 導入自助服務工具，降低人工支援成本40%<br><br>
+                    
+                    <strong>預期結果：</strong><br>
+                    • 預估 ${Math.round(lossCustomers * 0.6)} 個客戶接受新價格<br>
+                    • 年度利潤改善 ${formatCurrency(lossAmount * 1.5)}<br>
+                    • 服務效率提升，客戶滿意度反而上升`
+                });
+            }
+            
+            // 3. 高價值客戶深化策略
+            if (excellentGroups.length > 0) {
+                const excellentRevenue = excellentGroups.reduce((sum, g) => sum + g.revenue, 0);
+                const excellentCustomers = excellentGroups.reduce((sum, g) => sum + g.count, 0);
+                
+                recommendations.push({
+                    title: '⭐ 高價值客戶價值最大化',
+                    priority: 'medium',
+                    content: `您有 ${excellentGroups.length} 個高獲利客戶群，共 ${excellentCustomers} 個客戶，是公司的核心資產：<br><br>
+                    
+                    <strong>深化合作策略：</strong><br>
+                    • 開發Premium增值服務包，預估可提升ARPU 20-30%<br>
+                    • 建立專屬VIP客戶成功團隊，確保續約率達95%+<br>
+                    • 推出客戶推薦計劃，每成功推薦給予3%回饋<br><br>
+                    
+                    <strong>擴展策略：</strong><br>
+                    • 分析高價值客戶特徵，建立理想客戶畫像<br>
+                    • 針對相似特徵企業進行精準營銷<br>
+                    • 建立客戶案例庫，提升銷售轉換率<br><br>
+                    
+                    <strong>收入提升潛力：</strong><br>
+                    • 現有高價值客戶群年收入：${formatCurrency(excellentRevenue)}<br>
+                    • 預估提升空間：${formatCurrency(excellentRevenue * 0.25)}<br>
+                    • 新客戶獲取目標：增加 ${Math.round(excellentCustomers * 0.5)} 個同類客戶`
+                });
+            }
+            
+            // 4. 行業特定建議
+            const industryAdvice = getEnhancedIndustryAdvice(data.industry, marginBand, waterfall);
+            if (industryAdvice) {
+                recommendations.push(industryAdvice);
+            }
+            
+            // 5. 營運效率優化
+            recommendations.push({
+                title: '⚡ 營運效率數位化升級',
+                priority: 'medium',
+                content: `基於您的定價結構分析，建議進行以下數位化改善：<br><br>
+                
+                <strong>自動化機會：</strong><br>
+                • 建立自動化定價系統，減少人工錯誤和折扣濫用<br>
+                • 導入CRM系統追蹤客戶獲利貢獻，實時監控margin變化<br>
+                • 建立客戶分級自動化流程，動態調整服務等級<br><br>
+                
+                <strong>數據驅動決策：</strong><br>
+                • 建立即時儀表板，每月監控price waterfall變化<br>
+                • 設定獲利預警機制，margin低於15%自動提醒<br>
+                • 建立競爭情報系統，動態調整定價策略<br><br>
+                
+                <strong>投資回報預估：</strong><br>
+                • 系統建置成本：約 ${formatCurrency(data.standardPrice * 2)}<br>
+                • 年度效益：營運效率提升15%，約節省 ${formatCurrency(totalProfit * 0.1)}<br>
+                • ROI期間：預估8-12個月回本`
+            });
+            
+            // 6. 風險管理建議
+            const riskLevel = unprofitableGroups.length > 0 ? 'high' : (waterfall.totalErosion > 35 ? 'medium' : 'low');
+            recommendations.push({
+                title: '⚠️ 風險管理與應變計劃',
+                priority: riskLevel === 'high' ? 'high' : 'low',
+                content: `當前風險等級：<strong>${riskLevel === 'high' ? '高風險' : riskLevel === 'medium' ? '中風險' : '低風險'}</strong><br><br>
+                
+                <strong>主要風險因素：</strong><br>
+                ${unprofitableGroups.length > 0 ? '• 虧損客戶拖累整體績效，現金流風險<br>' : ''}
+                ${waterfall.totalErosion > 40 ? '• 價格侵蝕嚴重，競爭優勢流失<br>' : ''}
+                • 客戶集中度風險：前20%客戶貢獻超過60%營收<br>
+                • 成本結構剛性，市場變化適應能力有限<br><br>
+                
+                <strong>風險緩解措施：</strong><br>
+                • 建立客戶信用評級制度，定期檢視付款能力<br>
+                • 制定彈性定價機制，應對市場波動<br>
+                • 建立備用客戶池，降低客戶流失影響<br>
+                • 設定利潤率底線警戒線，低於10%強制檢討<br><br>
+                
+                <strong>應急預案：</strong><br>
+                • 制定3個月、6個月、12個月不同階段的應變策略<br>
+                • 準備快速成本削減方案，必要時可降低運營成本30%<br>
+                • 建立核心客戶保護計劃，確保關鍵收入來源穩定`
+            });
+            
+            // 渲染所有建議
+            recommendations.forEach(rec => {
+                const item = document.createElement('div');
+                item.className = 'recommendation-item';
+                
+                const priorityColor = rec.priority === 'high' ? '#dc2626' : 
+                                    rec.priority === 'medium' ? '#ea580c' : '#059669';
+                const priorityText = rec.priority === 'high' ? '高優先級' : 
+                                   rec.priority === 'medium' ? '中優先級' : '低優先級';
+                
+                item.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h4 style="color: #92400e; margin: 0;">${rec.title}</h4>
+                        <span style="background: ${priorityColor}; color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                            ${priorityText}
+                        </span>
+                    </div>
+                    <div style="color: #374151; line-height: 1.6;">${rec.content}</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function getEnhancedIndustryAdvice(industry, marginBand, waterfall) {
+            const totalCustomers = marginBand.reduce((sum, group) => sum + group.count, 0);
+            const avgMargin = marginBand.reduce((sum, group) => sum + (group.margin * group.count), 0) / totalCustomers;
+            
+            const adviceMap = {
+                'software': {
+                    title: '💻 SaaS業深度優化策略',
+                    priority: 'medium',
+                    content: `基於軟體服務業特性，專業建議如下：<br><br>
+                    
+                    <strong>產品策略優化：</strong><br>
+                    • 發展Freemium模式，擴大用戶基數後轉換付費<br>
+                    • 建立模塊化定價，讓客戶按需付費<br>
+                    • 開發API服務，創造新的收入來源<br><br>
+                    
+                    <strong>客戶生命週期管理：</strong><br>
+                    • 投資客戶成功平台，目標NRR達到110%+<br>
+                    • 建立使用量計費模式，與客戶成長同步獲利<br>
+                    • 實施分層客戶成功策略，高價值客戶專人服務<br><br>
+                    
+                    <strong>技術投資建議：</strong><br>
+                    • 自助化服務平台可降低支援成本40%<br>
+                    • AI聊天機器人處理80%常見問題<br>
+                    • 自動化帳單和續約流程，減少人工干預`
+                },
+                'manufacturing': {
+                    title: '🏭 製造業服務化轉型',
+                    priority: 'medium',  
+                    content: `製造業數位轉型的定價策略建議：<br><br>
+                    
+                    <strong>服務化收入模式：</strong><br>
+                    • 發展設備即服務(EaaS)模式，月租費穩定現金流<br>
+                    • 建立預測性維護服務，年費20-30%<br>
+                    • 開發遠程監控服務，提升設備使用效率<br><br>
+                    
+                    <strong>價值包裝策略：</strong><br>
+                    • 將備件、維修、培訓打包成年度服務合約<br>
+                    • 提供設備升級融資方案，延長客戶關係<br>
+                    • 開發行業解決方案包，提升客戶粘性<br><br>
+                    
+                    <strong>數位化增值：</strong><br>
+                    • IoT數據服務可創造設備價值15-25%的額外收入<br>
+                    • 建立設備健康管理平台，預測維護需求<br>
+                    • 提供生產優化諮詢服務，分享效益`
+                },
+                'consulting': {
+                    title: '🎓 諮詢業規模化策略',
+                    priority: 'medium',
+                    content: `諮詢服務的標準化與規模化建議：<br><br>
+                    
+                    <strong>方法論產品化：</strong><br>
+                    • 將成功項目的方法論標準化，減少重複開發<br>
+                    • 建立知識管理平台，提高顧問效率50%<br>
+                    • 開發線上診斷工具，降低初期成本<br><br>
+                    
+                    <strong>分級服務模式：</strong><br>
+                    • 高端：專屬團隊，客製化深度服務<br>
+                    • 中階：標準化方法論，部分客製化<br>
+                    • 基礎：線上課程和工具包，自助服務<br><br>
+                    
+                    <strong>人才與交付優化：</strong><br>
+                    • 培養T型人才，既有專業又有行業知識<br>
+                    • 建立專案模板庫，標準交付流程<br>
+                    • 發展合作夥伴網路，擴大服務範圍而不增加固定成本`
+                }
+            };
+            
+            return adviceMap[industry] || null;
+        }
+
+        function initializeSimulation() {
+            if (!currentData) return;
+            
+            // 設定模擬預設值為當前值的優化版本
+            const currentValues = {
+                salesDiscount: parseFloat(document.getElementById('salesDiscount').value) || 0,
+                volumeDiscount: parseFloat(document.getElementById('volumeDiscount').value) || 0,
+                contractDiscount: parseFloat(document.getElementById('contractDiscount').value) || 0,
+                channelCommission: parseFloat(document.getElementById('channelCommission').value) || 0,
+                dealerCommission: parseFloat(document.getElementById('dealerCommission').value) || 0,
+                implementationCost: parseFloat(document.getElementById('implementationCost').value) || 0,
+                supportCost: parseFloat(document.getElementById('supportCost').value) || 0,
+                trainingCost: parseFloat(document.getElementById('trainingCost').value) || 0,
+                maintenanceCost: parseFloat(document.getElementById('maintenanceCost').value) || 0
+            };
+            
+            // 設定優化建議值
+            if (currentValues.salesDiscount > 0) {
+                document.getElementById('sim_salesDiscount').value = Math.max(currentValues.salesDiscount - 3, 5);
+            }
+            if (currentValues.volumeDiscount > 0) {
+                document.getElementById('sim_volumeDiscount').value = Math.max(currentValues.volumeDiscount - 2, 2);
+            }
+            if (currentValues.contractDiscount > 0) {
+                document.getElementById('sim_contractDiscount').value = Math.max(currentValues.contractDiscount - 1, 2);
+            }
+            if (currentValues.channelCommission > 0) {
+                document.getElementById('sim_channelCommission').value = Math.max(currentValues.channelCommission - 2, 3);
+            }
+            if (currentValues.dealerCommission > 0) {
+                document.getElementById('sim_dealerCommission').value = Math.max(currentValues.dealerCommission - 1, 2);
+            }
+            if (currentValues.implementationCost > 0) {
+                document.getElementById('sim_implementationCost').value = Math.round(currentValues.implementationCost * 0.8);
+            }
+            if (currentValues.supportCost > 0) {
+                document.getElementById('sim_supportCost').value = Math.round(currentValues.supportCost * 0.8);
+            }
+            if (currentValues.trainingCost > 0) {
+                document.getElementById('sim_trainingCost').value = Math.round(currentValues.trainingCost * 0.7);
+            }
+            if (currentValues.maintenanceCost > 0) {
+                document.getElementById('sim_maintenanceCost').value = Math.round(currentValues.maintenanceCost * 0.8);
+            }
+            
+            document.getElementById('sim_priceIncrease').value = 5;
+            document.getElementById('sim_customerCulling').value = 30;
+            document.getElementById('sim_newCustomers').value = 15;
+        }
+
+        function resetSimulation() {
+            // 清空所有模擬參數
+            const simInputs = document.querySelectorAll('[id^="sim_"]');
+            simInputs.forEach(input => input.value = '');
+            
+            // 清空模擬結果
+            document.getElementById('simulationResults').innerHTML = '';
+        }
+
+        function applyOptimalSettings() {
+            // 套用最佳化建議設定
+            initializeSimulation();
+            runSimulation();
+        }
+
+        function runSimulation() {
+            if (!currentData || !currentWaterfall || !currentMarginBand) return;
+            
+            // 創建模擬數據的深拷貝
+            const simData = JSON.parse(JSON.stringify(currentData));
+            
+            // 獲取模擬參數並應用
+            const simParams = [
+                { id: 'sim_salesDiscount', originalId: 'salesDiscount' },
+                { id: 'sim_volumeDiscount', originalId: 'volumeDiscount' },
+                { id: 'sim_contractDiscount', originalId: 'contractDiscount' },
+                { id: 'sim_channelCommission', originalId: 'channelCommission' },
+                { id: 'sim_dealerCommission', originalId: 'dealerCommission' },
+                { id: 'sim_implementationCost', originalId: 'implementationCost' },
+                { id: 'sim_supportCost', originalId: 'supportCost' },
+                { id: 'sim_trainingCost', originalId: 'trainingCost' },
+                { id: 'sim_maintenanceCost', originalId: 'maintenanceCost' }
+            ];
+            
+            // 暫存原始值
+            const originalValues = {};
+            
+            // 應用模擬參數
+            simParams.forEach(param => {
+                const simValue = parseFloat(document.getElementById(param.id).value);
+                const originalElement = document.getElementById(param.originalId);
+                
+                if (!isNaN(simValue) && simValue >= 0 && originalElement) {
+                    originalValues[param.originalId] = originalElement.value;
+                    originalElement.value = simValue;
+                }
+            });
+            
+            // 處理價格調整
+            const priceIncrease = parseFloat(document.getElementById('sim_priceIncrease').value) || 0;
+            if (priceIncrease > 0) {
+                originalValues.standardPrice = document.getElementById('standardPrice').value;
+                document.getElementById('standardPrice').value = simData.standardPrice * (1 + priceIncrease / 100);
+                simData.standardPrice = simData.standardPrice * (1 + priceIncrease / 100);
+            }
+            
+            // 處理客戶淘汰和新增
+            const customerCulling = parseFloat(document.getElementById('sim_customerCulling').value) || 0;
+            const newCustomers = parseFloat(document.getElementById('sim_newCustomers').value) || 0;
+            
+            const groupKeys = Object.keys(simData.groups);
+            if (customerCulling > 0 && groupKeys.length > 0) {
+                // 淘汰最後一個客戶群的部分客戶
+                const lastGroup = groupKeys[groupKeys.length - 1];
+                simData.groups[lastGroup].count = Math.round(simData.groups[lastGroup].count * (1 - customerCulling / 100));
+                
+                // 更新對應的輸入欄位
+                const lastGroupCountElement = document.getElementById(`group${lastGroup}_count`);
+                if (lastGroupCountElement) {
+                    originalValues[`group${lastGroup}_count`] = lastGroupCountElement.value;
+                    lastGroupCountElement.value = simData.groups[lastGroup].count;
+                }
+            }
+            
+            if (newCustomers > 0 && groupKeys.length >= 2) {
+                // 新增客戶到第二個群組
+                const secondGroup = groupKeys[1];
+                simData.groups[secondGroup].count += newCustomers;
+                
+                // 更新對應的輸入欄位
+                const secondGroupCountElement = document.getElementById(`group${secondGroup}_count`);
+                if (secondGroupCountElement) {
+                    if (!originalValues[`group${secondGroup}_count`]) {
+                        originalValues[`group${secondGroup}_count`] = secondGroupCountElement.value;
+                    }
+                    secondGroupCountElement.value = simData.groups[secondGroup].count;
+                }
+            }
+            
+            // 重新計算
+            const simWaterfall = calculateWaterfall(simData);
+            const simMarginBand = calculateMarginBand(simData);
+            
+            // 恢復原始輸入值
+            Object.keys(originalValues).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = originalValues[key];
+                }
+            });
+            
+            // 顯示比較結果
+            displaySimulationResults(currentData, currentWaterfall, currentMarginBand, simData, simWaterfall, simMarginBand);
+        }
+
+        function displaySimulationResults(originalData, originalWaterfall, originalMarginBand, simData, simWaterfall, simMarginBand) {
+            const container = document.getElementById('simulationResults');
+            
+            // 計算原始指標
+            const originalRevenue = originalMarginBand.reduce((sum, group) => sum + group.revenue, 0);
+            const originalProfit = originalMarginBand.reduce((sum, group) => sum + group.profit, 0);
+            const originalCustomers = originalMarginBand.reduce((sum, group) => sum + group.count, 0);
+            const originalMargin = (originalProfit / originalRevenue) * 100;
+            
+            // 計算模擬指標
+            const simRevenue = simMarginBand.reduce((sum, group) => sum + group.revenue, 0);
+            const simProfit = simMarginBand.reduce((sum, group) => sum + group.profit, 0);
+            const simCustomers = simMarginBand.reduce((sum, group) => sum + group.count, 0);
+            const simMargin = (simProfit / simRevenue) * 100;
+            
+            // 計算變化
+            const revenueChange = simRevenue - originalRevenue;
+            const profitChange = simProfit - originalProfit;
+            const marginChange = simMargin - originalMargin;
+            const customerChange = simCustomers - originalCustomers;
+            const erosionChange = simWaterfall.totalErosion - originalWaterfall.totalErosion;
+            
+            container.innerHTML = `
+                <h4 style="color: #065f46; margin: 20px 0 15px 0;">📊 綜合優化效果預測</h4>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>指標</th>
+                            <th>現狀</th>
+                            <th>優化後</th>
+                            <th>變化金額/百分點</th>
+                            <th>變化率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>價格侵蝕率</td>
+                            <td>${formatPercentage(originalWaterfall.totalErosion)}</td>
+                            <td>${formatPercentage(simWaterfall.totalErosion)}</td>
+                            <td class="${erosionChange < 0 ? 'positive-change' : 'negative-change'}">
+                                ${erosionChange < 0 ? '' : '+'}${formatPercentage(erosionChange)}
+                            </td>
+                            <td class="${erosionChange < 0 ? 'positive-change' : 'negative-change'}">
+                                ${formatPercentage((erosionChange / originalWaterfall.totalErosion) * 100)}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>總客戶數</td>
+                            <td>${originalCustomers.toLocaleString()}</td>
+                            <td>${simCustomers.toLocaleString()}</td>
+                            <td class="${customerChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${customerChange >= 0 ? '+' : ''}${customerChange}
+                            </td>
+                            <td class="${customerChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${formatPercentage((customerChange / originalCustomers) * 100)}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>總營收</td>
+                            <td>${formatCurrency(originalRevenue)}</td>
+                            <td>${formatCurrency(simRevenue)}</td>
+                            <td class="${revenueChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${revenueChange >= 0 ? '+' : ''}${formatCurrency(revenueChange)}
+                            </td>
+                            <td class="${revenueChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${formatPercentage((revenueChange / originalRevenue) * 100)}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>總利潤</td>
+                            <td>${formatCurrency(originalProfit)}</td>
+                            <td>${formatCurrency(simProfit)}</td>
+                            <td class="${profitChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${profitChange >= 0 ? '+' : ''}${formatCurrency(profitChange)}
+                            </td>
+                            <td class="${profitChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${formatPercentage((profitChange / originalProfit) * 100)}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>整體利潤率</td>
+                            <td>${formatPercentage(originalMargin)}</td>
+                            <td>${formatPercentage(simMargin)}</td>
+                            <td class="${marginChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${marginChange >= 0 ? '+' : ''}${formatPercentage(marginChange)}
+                            </td>
+                            <td class="${marginChange >= 0 ? 'positive-change' : 'negative-change'}">
+                                ${formatPercentage((marginChange / originalMargin) * 100)}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="simulation-result">
+                    <h4 style="color: #065f46; margin-bottom: 10px;">🎯 綜合優化策略效果總結</h4>
+                    <ul style="margin-left: 20px; color: #374151;">
+                        <li><strong>價格侵蝕控制</strong>: 從${formatPercentage(originalWaterfall.totalErosion)}降至${formatPercentage(simWaterfall.totalErosion)}</li>
+                        <li><strong>營收表現</strong>: ${revenueChange >= 0 ? '增加' : '減少'} ${formatCurrency(Math.abs(revenueChange))} (${formatPercentage(Math.abs((revenueChange / originalRevenue) * 100))})</li>
+                        <li><strong>利潤大幅提升</strong>: ${profitChange >= 0 ? '增加' : '減少'} ${formatCurrency(Math.abs(profitChange))} (${formatPercentage(Math.abs((profitChange / originalProfit) * 100))})</li>
+                        <li><strong>客戶結構優化</strong>: ${customerChange >= 0 ? '淨增加' : '淨優化'} ${Math.abs(customerChange)} 個客戶</li>
+                        <li><strong>利潤率躍升</strong>: 從 ${formatPercentage(originalMargin)} 提升至 ${formatPercentage(simMargin)}</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function exportToPDF() {
+            if (!currentData) {
+                alert('請先生成分析報告再匯出PDF');
+                return;
+            }
+            
+            const pdfContent = document.getElementById('pdfContent');
+            pdfContent.innerHTML = generatePDFContent();
+            pdfContent.style.display = 'block';
+            
+            const opt = {
+                margin: 1,
+                filename: `${currentData.companyName}_定價分析報告_${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            
+            html2pdf().from(pdfContent).set(opt).save().then(() => {
+                pdfContent.style.display = 'none';
+            });
+        }
+
+        function generatePDFContent() {
+            const totalRevenue = currentMarginBand.reduce((sum, group) => sum + group.revenue, 0);
+            const totalProfit = currentMarginBand.reduce((sum, group) => sum + group.profit, 0);
+            const totalCustomers = currentMarginBand.reduce((sum, group) => sum + group.count, 0);
+            const overallMargin = (totalProfit / totalRevenue) * 100;
+            
+            return `
+                <div style="text-align: center; margin-bottom: 40px; page-break-after: avoid;">
+                    <h1 style="color: #1e3a8a; margin-bottom: 15px; font-size: 28px;">${currentData.companyName} 定價分析報告</h1>
+                    <p style="color: #6b7280; font-size: 18px; margin-bottom: 10px;">完整 Price Waterfall & Pocket Margin Band 專業分析</p>
+                    <p style="color: #6b7280; font-size: 14px;">生成日期: ${new Date().toLocaleDateString('zh-TW')} | 行業: ${currentData.industry}</p>
+                </div>
+                
+                <div style="margin-bottom: 40px; page-break-inside: avoid;">
+                    <h2 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px;">📈 執行摘要</h2>
+                    <div style="background: #f8fafc; padding: 20px; border-radius: 10px; margin: 20px 0; border-left: 5px solid #3b82f6;">
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; text-align: center; margin-bottom: 20px;">
+                            <div>
+                                <div style="font-size: 32px; font-weight: bold; color: #dc2626;">${formatPercentage(currentWaterfall.totalErosion)}</div>
+                                <div style="font-size: 16px; color: #6b7280; font-weight: 600;">價格侵蝕率</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 32px; font-weight: bold; color: #059669;">${formatCurrency(totalProfit)}</div>
+                                <div style="font-size: 16px; color: #6b7280; font-weight: 600;">年度總利潤</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 32px; font-weight: bold; color: #3b82f6;">${formatPercentage(overallMargin)}</div>
+                                <div style="font-size: 16px; color: #6b7280; font-weight: 600;">整體利潤率</div>
+                            </div>
+                        </div>
+                        <div style="background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                            <h4 style="color: #92400e; margin-bottom: 10px;">🎯 核心發現</h4>
+                            <ul style="color: #374151; margin-left: 20px; line-height: 1.8;">
+                                <li>價格侵蝕嚴重程度：${currentWaterfall.totalErosion > 40 ? '⚠️ 極高風險' : currentWaterfall.totalErosion > 30 ? '⚡ 需要關注' : '✅ 相對健康'}</li>
+                                <li>客戶獲利集中度：${formatPercentage((currentMarginBand.slice(0, 2).reduce((sum, g) => sum + g.profit, 0) / totalProfit) * 100)} 利潤來自前兩個客戶群</li>
+                                <li>虧損客戶影響：${currentMarginBand.filter(g => g.margin < 0).length > 0 ? `${currentMarginBand.filter(g => g.margin < 0).reduce((sum, g) => sum + g.count, 0)} 個客戶造成虧損` : '無虧損客戶'}</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 40px; page-break-inside: avoid;">
+                    <h2 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px;">💰 Price Waterfall 詳細分析</h2>
+                    <div style="background: #f9fafb; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                        <h3 style="color: #1e3a8a; margin-bottom: 15px;">價格侵蝕結構分析</h3>
+                        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 14px;">
+                            <thead>
+                                <tr style="background: #e2e8f0;">
+                                    <th style="padding: 12px; border: 1px solid #cbd5e1; text-align: left; color: #1e3a8a;">項目</th>
+                                    <th style="padding: 12px; border: 1px solid #cbd5e1; text-align: right; color: #1e3a8a;">金額 (USD)</th>
+                                    <th style="padding: 12px; border: 1px solid #cbd5e1; text-align: right; color: #1e3a8a;">累計金額 (USD)</th>
+                                    <th style="padding: 12px; border: 1px solid #cbd5e1; text-align: right; color: #1e3a8a;">相對標準價格 (%)</th>
+                                    <th style="padding: 12px; border: 1px solid #cbd5e1; text-align: right; color: #1e3a8a;">侵蝕影響 (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${currentWaterfall.steps.map(step => {
+                                    const erosionImpact = step.amount && step.amount < 0 ? (step.amount / currentData.standardPrice) * -100 : '-';
+                                    const rowColor = step.type === 'final' ? '#e0f2fe' : step.type === 'invoice' ? '#fff3e0' : step.type === 'negative' ? '#ffebee' : '#f3e5f5';
+                                    
+                                    return `
+                                        <tr style="background: ${rowColor};">
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; font-weight: ${step.type === 'final' || step.type === 'invoice' ? '600' : '400'};">${step.name}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right; color: ${step.amount && step.amount < 0 ? '#dc2626' : '#059669'};">
+                                                ${step.amount ? formatCurrency(step.amount) : '-'}
+                                            </td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right; font-weight: 600;">
+                                                ${formatCurrency(step.cumulative)}
+                                            </td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right;">
+                                                ${formatPercentage(step.percentage)}
+                                            </td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right; color: ${erosionImpact !== '-' ? '#dc2626' : '#6b7280'};">
+                                                ${erosionImpact !== '-' ? formatPercentage(erosionImpact) : '-'}
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 40px; page-break-inside: avoid;">
+                    <h2 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px;">👥 客戶獲利分析 (Pocket Margin Band)</h2>
+                    <div style="background: #f9fafb; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #1e3a8a; color: white;">
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">客戶群</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">客戶數</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">客戶佔比</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">營收貢獻</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">營收佔比</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">利潤貢獻</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">利潤佔比</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">利潤率</th>
+                                    <th style="padding: 12px; border: 1px solid #3b82f6;">人均利潤</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${currentMarginBand.map(group => {
+                                    const customerPercent = (group.count / totalCustomers) * 100;
+                                    const revenuePercent = (group.revenue / totalRevenue) * 100;
+                                    const profitPercent = totalProfit > 0 ? (group.profit / totalProfit) * 100 : 0;
+                                    const profitPerCustomer = group.profit / group.count;
+                                    
+                                    const bgColor = group.margin >= 40 ? '#e8f5e9' : 
+                                                   group.margin >= 20 ? '#fff3e0' : 
+                                                   group.margin >= 0 ? '#fafafa' : '#ffebee';
+                                    
+                                    return `
+                                        <tr style="background: ${bgColor};">
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; font-weight: 600;">${group.name}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: center;">${group.count}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: center;">${formatPercentage(customerPercent)}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right;">${formatCurrency(group.revenue)}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: center;">${formatPercentage(revenuePercent)}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right; color: ${group.profit >= 0 ? '#059669' : '#dc2626'}; font-weight: 600;">${formatCurrency(group.profit)}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: center; color: ${group.profit >= 0 ? '#059669' : '#dc2626'};">${formatPercentage(profitPercent)}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: center; color: ${group.margin >= 30 ? '#059669' : (group.margin >= 10 ? '#ea580c' : '#dc2626')}; font-weight: 700;">${formatPercentage(group.margin)}</td>
+                                            <td style="padding: 10px; border: 1px solid #e0e0e0; text-align: right; color: ${group.profit >= 0 ? '#059669' : '#dc2626'};">${formatCurrency(profitPerCustomer)}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                        
+                        <div style="margin-top: 25px; padding: 20px; background: white; border-radius: 8px; border-left: 5px solid #3b82f6;">
+                            <h4 style="color: #1e3a8a; margin-bottom: 15px;">📊 客戶群績效分析</h4>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                                <div>
+                                    <h5 style="color: #059669; margin-bottom: 8px;">🏆 最優客戶群</h5>
+                                    <p><strong>群組：</strong> ${currentMarginBand.reduce((best, group) => group.margin > best.margin ? group : best, currentMarginBand[0]).name}</p>
+                                    <p><strong>利潤率：</strong> <span style="color: #059669; font-weight: 600;">${formatPercentage(currentMarginBand.reduce((best, group) => group.margin > best.margin ? group : best, currentMarginBand[0]).margin)}</span></p>
+                                </div>
+                                <div>
+                                    <h5 style="color: #3b82f6; margin-bottom: 8px;">💰 最大營收來源</h5>
+                                    <p><strong>群組：</strong> ${currentMarginBand.reduce((best, group) => group.revenue > best.revenue ? group : best, currentMarginBand[0]).name}</p>
+                                    <p><strong>營收：</strong> <span style="color: #3b82f6; font-weight: 600;">${formatCurrency(currentMarginBand.reduce((best, group) => group.revenue > best.revenue ? group : best, currentMarginBand[0]).revenue)}</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                ${document.getElementById('simulationResults').innerHTML ? `
+                <div style="margin-bottom: 40px; page-break-inside: avoid;">
+                    <h2 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px;">🎯 優化策略模擬結果</h2>
+                    <div style="background: #ecfdf5; padding: 20px; border-radius: 10px; border-left: 5px solid #059669;">
+                        ${document.getElementById('simulationResults').innerHTML}
+                    </div>
+                </div>
+                ` : ''}
+
+                <div style="margin-bottom: 40px; page-break-inside: avoid;">
+                    <h2 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px;">💡 專業優化建議</h2>
+                    <div style="background: #fef3c7; padding: 20px; border-radius: 10px; border-left: 5px solid #f59e0b;">
+                        ${document.getElementById('recommendationsList').innerHTML}
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 40px; page-break-inside: avoid;">
+                    <h2 style="color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px;">📋 行動計劃檢查清單</h2>
+                    <div style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #e5e7eb;">
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px;">
+                            <div>
+                                <h4 style="color: #dc2626; margin-bottom: 15px;">🚨 緊急行動 (30天內)</h4>
+                                <div style="font-size: 14px; line-height: 2;">
+                                    <div>☐ 限制業務員折扣權限至8%</div>
+                                    <div>☐ 重新評估所有現有折扣政策</div>
+                                    <div>☐ 設定虧損客戶重新定價期限</div>
+                                    <div>☐ 建立折扣申請核准流程</div>
+                                    <div>☐ 啟動高價值客戶保護計劃</div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 style="color: #ea580c; margin-bottom: 15px;">⏱️ 中期策略 (3個月內)</h4>
+                                <div style="font-size: 14px; line-height: 2;">
+                                    <div>☐ 重新談判渠道夥伴佣金結構</div>
+                                    <div>☐ 建立三級服務包裝體系</div>
+                                    <div>☐ 導入客戶獲利監控系統</div>
+                                    <div>☐ 開發高價值客戶增值服務</div>
+                                    <div>☐ 建立定價策略定期檢討機制</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 60px; text-align: center; font-size: 12px; color: #6b7280; border-top: 2px solid #e5e7eb; padding-top: 30px;">
+                    <p style="margin-bottom: 8px;"><strong>本報告由進階客製化定價分析工具生成</strong></p>
+                    <p style="margin-bottom: 8px;">報告內容基於您提供的企業數據進行專業分析，建議結合實際業務情況謹慎執行</p>
+                    <p style="color: #9ca3af;">機密文件 | 僅供內部使用 | 生成時間: ${new Date().toLocaleString('zh-TW')}</p>
+                </div>
+            `;
+        }
+
+        // 初始化
+        window.onload = function() {
+            loadIndustryTemplate('software');
+            setTimeout(() => {
+                generateAnalysis();
+            }, 100);
+        };
+    </script>
+</body>
+</html>
